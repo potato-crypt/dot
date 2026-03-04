@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>dotBPM 告知ジェネレーター</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Syne:wght@700;800&display=swap');
+
+:root {
+  --bg: #f5f4f0;
+  --card: #ffffff;
+  --ink: #111110;
+  --muted: #888880;
+  --border: #e0dfd8;
+  --accent: #e8203a;
+  --accent-dim: #fde8eb;
+  --ok: #1a8c4e;
+  --ok-dim: #e6f5ed;
+  --warn: #c97b00;
+  --warn-dim: #fff8e6;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  overscroll-behavior: none;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--ink);
+  color: white;
+  padding: 18px 20px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+.header-sub {
+  font-size: 11px;
+  color: #aaa;
+  letter-spacing: 1px;
+  line-height: 1.3;
+}
+
+/* ── MAIN ── */
+.main { padding: 16px; max-width: 600px; margin: 0 auto; }
+
+/* ── STEP CARD ── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+
+.step-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.step-num {
+  width: 22px; height: 22px;
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+  font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  flex-shrink: 0;
+}
+.step-num.done { background: var(--ok); }
+.step-num.active { background: var(--accent); }
+
+/* ── INPUT METHODS ── */
+.method-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.method-tab {
+  border: 2px solid var(--border);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+.method-tab .emoji { font-size: 24px; display: block; margin-bottom: 4px; }
+.method-tab .label { font-size: 12px; font-weight: 700; color: var(--ink); }
+.method-tab .sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.method-tab.selected {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.method-tab.selected .label { color: var(--accent); }
+
+/* ── TEXTAREA ── */
+textarea {
+  width: 100%;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+  background: var(--bg);
+  resize: none;
+  outline: none;
+  transition: border-color 0.15s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: #bbb; }
+
+/* ── IMAGE DROP ── */
+.image-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg);
+  position: relative;
+}
+.image-area.has-image {
+  border-style: solid;
+  border-color: var(--ok);
+  padding: 0;
+  overflow: hidden;
+}
+.image-area img {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+}
+.image-area-text .emoji { font-size: 36px; display: block; margin-bottom: 8px; }
+.image-area-text .main-text { font-size: 14px; font-weight: 700; color: var(--ink); }
+.image-area-text .sub-text { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.image-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s;
+  border-radius: 8px;
+}
+.image-area.has-image:hover .image-overlay,
+.image-area.has-image:active .image-overlay { opacity: 1; }
+.image-overlay span { color: white; font-size: 13px; font-weight: 700; }
+input[type=file] { display: none; }
+
+/* ── BIG ACTION BUTTON ── */
+.btn-ai {
+  width: 100%;
+  background: var(--ink);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: all 0.15s;
+  margin-top: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.btn-ai:active { transform: scale(0.98); }
+.btn-ai:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-ai.loading { background: #333; }
+.btn-ai .spinner {
+  width: 20px; height: 20px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── STATUS BANNER ── */
+.status {
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 10px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.4;
+}
+.status.show { display: flex; }
+.status.ok { background: var(--ok-dim); color: var(--ok); }
+.status.err { background: var(--accent-dim); color: var(--accent); }
+.status.loading { background: #f0f0f0; color: #555; }
+
+/* ── EDIT FIELDS ── */
+.edit-section { display: none; }
+.edit-section.show { display: block; }
+
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+.field label .req { color: var(--accent); }
+
+input[type=text], input[type=date], input[type=time], input[type=url], input[type=number] {
+  width: 100%;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 13px 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+input:focus { border-color: var(--accent); }
+input.ai-filled { border-color: var(--ok); background: var(--ok-dim); }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* AI filled badge */
+.ai-badge {
+  display: inline-block;
+  font-size: 9px;
+  background: var(--ok);
+  color: white;
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-left: 5px;
+  letter-spacing: 0;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* ── TICKET ROWS ── */
+.ticket-item {
+  display: grid;
+  grid-template-columns: 1fr 110px 36px;
+  gap: 6px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+.ticket-item input { font-size: 14px; padding: 11px 12px; }
+.btn-remove {
+  width: 36px; height: 46px;
+  border: 2px solid var(--border);
+  background: white;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.btn-remove:active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+.btn-add-ticket {
+  width: 100%;
+  background: transparent;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 4px;
+}
+.btn-add-ticket:active { border-color: var(--accent); color: var(--accent); }
+
+/* ── VALIDATION HINT ── */
+.hint {
+  font-size: 11px;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  display: none;
+}
+.hint.show { display: block; }
+.hint.ok { background: var(--ok-dim); color: var(--ok); }
+.hint.err { background: var(--accent-dim); color: var(--accent); }
+
+/* ── PREVIEW ── */
+.preview-card {
+  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 14px;
+  display: none;
+}
+.preview-card.show { display: block; }
+.preview-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #888;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.preview-text {
+  color: #f0f0ec;
+  font-size: 14px;
+  line-height: 2;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.preview-text .blank {
+  background: #3a1510;
+  color: #ff8070;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+/* ── CHECKLIST ── */
+.check-card {
+  background: var(--warn-dim);
+  border: 1px solid #f0d080;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 14px;
+  display: none;
+}
+.check-card.show { display: block; }
+.check-title {
+  font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--warn); margin-bottom: 10px;
+}
+.check-item { display: flex; gap: 8px; font-size: 13px; margin-bottom: 7px; line-height: 1.5; }
+.check-item .ic { flex-shrink: 0; }
+
+/* ── COPY BUTTON ── */
+.btn-copy {
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 20px;
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 14px;
+  display: none;
+}
+.btn-copy.show { display: block; }
+.btn-copy:active { transform: scale(0.97); }
+.btn-copy.copied { background: var(--ok); }
+
+/* ── RESET ── */
+.btn-reset {
+  width: 100%;
+  background: transparent;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  margin-bottom: 32px;
+  display: none;
+}
+.btn-reset.show { display: block; }
+
+/* ── DIVIDER ── */
+.divider {
+  height: 1px; background: var(--border); margin: 4px 0 14px;
+}
+
+.ticket-header {
+  display: grid;
+  grid-template-columns: 1fr 110px 36px;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.ticket-header span {
+  font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 1px;
+  padding: 0 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">dotBPM</div>
+    <div class="header-sub">LIVE 告知ジェネレーター</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- STEP 1 入力 -->
+  <div class="card">
+    <div class="step-label">
+      <span class="step-num active" id="num1">1</span>
+      元データを入れる
+    </div>
+
+    <div class="method-tabs">
+      <div class="method-tab selected" id="tab-text" onclick="switchMethod('text')">
+        <span class="emoji">📝</span>
+        <div class="label">テキスト貼り付け</div>
+        <div class="sub">LINEやDMをコピペ</div>
+      </div>
+      <div class="method-tab" id="tab-image" onclick="switchMethod('image')">
+        <span class="emoji">🖼️</span>
+        <div class="label">画像アップロード</div>
+        <div class="sub">フライヤー写真など</div>
+      </div>
+    </div>
+
+    <!-- テキスト入力 -->
+    <div id="input-text">
+      <textarea id="rawText" rows="8" placeholder="ここに告知の元テキストをそのまま貼り付けてください。
+
+どんな形式でも OK です。
+・日時・会場・チケット情報などが含まれていれば読み取ります。"></textarea>
+    </div>
+
+    <!-- 画像入力 -->
+    <div id="input-image" style="display:none">
+      <div class="image-area" id="imageArea" onclick="document.getElementById('fileInput').click()">
+        <div class="image-area-text" id="imageAreaText">
+          <span class="emoji">📷</span>
+          <div class="main-text">タップして画像を選択</div>
+          <div class="sub-text">フライヤー・スクショなど</div>
+        </div>
+        <div class="image-overlay"><span>✕ 画像を変更</span></div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="onImageSelected(event)">
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <button class="btn-ai" id="btnAI" onclick="runAI()">
+      <span>✨</span>
+      <span>AI で読み取って自動入力</span>
+    </button>
+  </div>
+
+  <!-- STEP 2 確認・編集 -->
+  <div class="edit-section" id="editSection">
+    <div class="card">
+      <div class="step-label">
+        <span class="step-num" id="num2">2</span>
+        確認・修正
+        <span style="font-size:10px;color:var(--ok);margin-left:auto;letter-spacing:0">🟢 緑 = AI入力済み</span>
+      </div>
+
+      <!-- イベント名 -->
+      <div class="field">
+        <label>イベント名 <span class="req">*</span></label>
+        <input type="text" id="f-name" placeholder="例: dotBPM presents「NEON PARTY vol.3」" oninput="liveUpdate()">
+      </div>
+
+      <!-- 日付 -->
+      <div class="field">
+        <label>開催日 <span class="req">*</span></label>
+        <input type="date" id="f-date" oninput="liveUpdate(); validateDate()">
+        <div class="hint" id="h-date"></div>
+      </div>
+
+      <!-- 開場・開演 -->
+      <div class="field">
+        <label>開場 / 開演 <span class="req">*</span></label>
+        <div class="row2">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">開場</div>
+            <input type="time" id="f-open" oninput="liveUpdate(); validateTime()">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">開演</div>
+            <input type="time" id="f-start" oninput="liveUpdate(); validateTime()">
+          </div>
+        </div>
+        <div class="hint" id="h-time"></div>
+      </div>
+
+      <!-- 会場 -->
+      <div class="field">
+        <label>会場 <span class="req">*</span></label>
+        <input type="text" id="f-venue" placeholder="例: 渋谷CLUB QUATTRO" oninput="liveUpdate()">
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- チケット発売日 -->
+      <div class="field">
+        <label>チケット発売開始日 <span class="req">*</span></label>
+        <input type="date" id="f-tdate" oninput="liveUpdate(); validateTDate()">
+        <div class="hint" id="h-tdate"></div>
+      </div>
+
+      <!-- チケットURL -->
+      <div class="field">
+        <label>チケットURL <span class="req">*</span></label>
+        <input type="url" id="f-url" placeholder="https://..." oninput="liveUpdate(); validateUrl()">
+        <div class="hint" id="h-url"></div>
+      </div>
+
+      <!-- チケット種別 -->
+      <div class="field">
+        <label>チケット種別・金額</label>
+        <div class="ticket-header">
+          <span>種別名</span><span>金額（円）</span><span></span>
+        </div>
+        <div id="ticketRows"></div>
+        <button class="btn-add-ticket" onclick="addTicket()">＋ 種別を追加</button>
+      </div>
+
+      <!-- 追加備考 -->
+      <div class="field">
+        <div class="row2">
+          <div>
+            <label>+1D 表記</label>
+            <input type="text" id="f-drink" value="+1D" oninput="liveUpdate()">
+          </div>
+          <div>
+            <label>当日券加算</label>
+            <input type="text" id="f-dayof" placeholder="例: +500円" oninput="liveUpdate()">
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 入場特典 -->
+      <div class="field">
+        <label>入場特典 <span class="req">*</span></label>
+        <input type="text" id="f-tokuten" placeholder="例: 全員チェキ1枚" oninput="liveUpdate()">
+      </div>
+
+      <!-- 物販（任意） -->
+      <div class="field">
+        <label>LIVE物販時間（任意）</label>
+        <div class="row2">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">開始</div>
+            <input type="time" id="f-bus1" oninput="liveUpdate()">
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">終了</div>
+            <input type="time" id="f-bus2" oninput="liveUpdate()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 プレビュー -->
+  <div class="preview-card" id="previewCard">
+    <div class="preview-label">📋 プレビュー</div>
+    <div class="preview-text" id="previewText"></div>
+  </div>
+
+  <!-- チェックリスト -->
+  <div class="check-card" id="checkCard">
+    <div class="check-title">⚠️ 投稿前チェック</div>
+    <div id="checkList"></div>
+  </div>
+
+  <!-- コピーボタン -->
+  <button class="btn-copy" id="btnCopy" onclick="copyText()">コピー</button>
+
+  <!-- リセット -->
+  <button class="btn-reset" id="btnReset" onclick="resetAll()">← 最初からやり直す</button>
+
+</div>
+
+<script>
+// ===== STATE =====
+let currentMethod = 'text';
+let imageBase64 = null;
+let tickets = [{name:'', price:''}];
+
+// ===== METHOD SWITCH =====
+function switchMethod(m) {
+  currentMethod = m;
+  document.getElementById('tab-text').classList.toggle('selected', m==='text');
+  document.getElementById('tab-image').classList.toggle('selected', m==='image');
+  document.getElementById('input-text').style.display = m==='text' ? '' : 'none';
+  document.getElementById('input-image').style.display = m==='image' ? '' : 'none';
+  setStatus('','');
+}
+
+// ===== IMAGE HANDLING =====
+function onImageSelected(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    imageBase64 = ev.target.result.split(',')[1];
+    const area = document.getElementById('imageArea');
+    area.classList.add('has-image');
+    document.getElementById('imageAreaText').innerHTML =
+      `<img src="${ev.target.result}" alt="selected">`;
+    setStatus('ok','📷 画像を読み込みました。AI で読み取るボタンを押してください。');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== STATUS =====
+function setStatus(type, msg) {
+  const el = document.getElementById('statusMsg');
+  el.className = 'status' + (type ? ` show ${type}` : '');
+  el.textContent = msg;
+}
+
+// ===== AI CALL =====
+async function runAI() {
+  const btn = document.getElementById('btnAI');
+
+  // validation
+  if (currentMethod === 'text' && !document.getElementById('rawText').value.trim()) {
+    setStatus('err','テキストを貼り付けてください。'); return;
+  }
+  if (currentMethod === 'image' && !imageBase64) {
+    setStatus('err','画像を選択してください。'); return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div><span>読み取り中...</span>';
+  setStatus('loading','🤖 AIが情報を読み取っています...');
+
+  try {
+    const systemPrompt = `あなたはアイドルライブの告知情報を抽出するアシスタントです。
+与えられたテキストまたは画像から以下の情報を抽出し、必ずJSONのみで返してください。
+マークダウンのコードブロックや説明文は一切含めないこと。
+
+{
+  "eventName": "イベント名・副題（わからなければ空文字）",
+  "date": "YYYY-MM-DD形式（わからなければ空文字）",
+  "openTime": "HH:MM形式（わからなければ空文字）",
+  "startTime": "HH:MM形式（わからなければ空文字）",
+  "venue": "会場名（わからなければ空文字）",
+  "ticketSaleDate": "YYYY-MM-DD形式（わからなければ空文字）",
+  "ticketUrl": "URL（わからなければ空文字）",
+  "tickets": [{"name":"種別名","price":"数字のみ"}],
+  "drinkCharge": "+1D",
+  "dayOfExtra": "当日券加算額（例: +500円、わからなければ空文字）",
+  "tokuten": "入場特典（わからなければ空文字）",
+  "busStart": "物販開始HH:MM（なければ空文字）",
+  "busEnd": "物販終了HH:MM（なければ空文字）"
+}`;
+
+    let userContent;
+    if (currentMethod === 'text') {
+      userContent = [{ type:'text', text: `以下の告知情報から必要な項目を抽出してください：\n\n${document.getElementById('rawText').value}` }];
+    } else {
+      userContent = [
+        { type:'image', source:{ type:'base64', media_type:'image/jpeg', data: imageBase64 } },
+        { type:'text', text:'この画像から告知情報を抽出してください。' }
+      ];
+    }
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role:'user', content: userContent }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    applyAIResult(parsed);
+    setStatus('ok','✅ 読み取り完了！内容を確認して修正してください。');
+    document.getElementById('editSection').classList.add('show');
+    document.getElementById('num1').classList.remove('active');
+    document.getElementById('num1').classList.add('done');
+    document.getElementById('num1').textContent = '✓';
+    document.getElementById('num2').classList.add('active');
+    liveUpdate();
+    showOutputs();
+
+    // scroll to edit
+    setTimeout(() => document.getElementById('editSection').scrollIntoView({behavior:'smooth'}), 200);
+
+  } catch(err) {
+    setStatus('err','⚠️ 読み取りに失敗しました。内容を確認してもう一度お試しください。');
+    console.error(err);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>✨</span><span>AI で読み取って自動入力</span>';
+}
+
+// ===== APPLY AI RESULT =====
+function applyAIResult(d) {
+  setField('f-name', d.eventName);
+  setField('f-date', d.date);
+  setField('f-open', d.openTime);
+  setField('f-start', d.startTime);
+  setField('f-venue', d.venue);
+  setField('f-tdate', d.ticketSaleDate);
+  setField('f-url', d.ticketUrl);
+  setField('f-drink', d.drinkCharge || '+1D');
+  setField('f-dayof', d.dayOfExtra);
+  setField('f-tokuten', d.tokuten);
+  setField('f-bus1', d.busStart);
+  setField('f-bus2', d.busEnd);
+
+  if (d.tickets && d.tickets.length > 0) {
+    tickets = d.tickets.map(t => ({name: t.name||'', price: t.price||''}));
+  }
+  renderTickets(true);
+  validateDate(); validateTime(); validateTDate(); validateUrl();
+}
+
+function setField(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = val || '';
+  if (val) el.classList.add('ai-filled');
+  else el.classList.remove('ai-filled');
+}
+
+// ===== TICKETS =====
+function renderTickets(aiDone) {
+  const el = document.getElementById('ticketRows');
+  el.innerHTML = tickets.map((t, i) => `
+    <div class="ticket-item">
+      <input type="text" placeholder="前売り" value="${esc(t.name)}"
+        class="${aiDone && t.name ? 'ai-filled' : ''}"
+        oninput="tickets[${i}].name=this.value;liveUpdate()">
+      <input type="number" placeholder="3000" value="${esc(t.price)}"
+        class="${aiDone && t.price ? 'ai-filled' : ''}"
+        min="0" step="100"
+        oninput="tickets[${i}].price=this.value;liveUpdate()">
+      ${tickets.length > 1
+        ? `<button class="btn-remove" onclick="removeTicket(${i})">✕</button>`
+        : `<div style="width:36px"></div>`}
+    </div>
+  `).join('');
+}
+
+function addTicket() { tickets.push({name:'',price:''}); renderTickets(false); liveUpdate(); }
+function removeTicket(i) { tickets.splice(i,1); renderTickets(false); liveUpdate(); }
+function esc(s) { return (s||'').replace(/"/g,'&quot;'); }
+
+function showOutputs() {
+  document.getElementById('previewCard').classList.add('show');
+  document.getElementById('checkCard').classList.add('show');
+  document.getElementById('btnCopy').classList.add('show');
+  document.getElementById('btnReset').classList.add('show');
+}
+
+// ===== LIVE UPDATE / PREVIEW =====
+const WEEKDAYS = ['日','月','火','水','木','金','土'];
+
+function fmtDate(v) {
+  if (!v) return null;
+  const d = new Date(v+'T00:00:00');
+  return `${d.getMonth()+1}/${d.getDate()} (${WEEKDAYS[d.getDay()]})`;
+}
+function fmtTDate(v) {
+  if (!v) return null;
+  const d = new Date(v+'T00:00:00');
+  return `${d.getMonth()+1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}）`;
+}
+function fmtPrice(v) {
+  if (v===''||v===null||v===undefined) return null;
+  const n = parseInt(v);
+  if (isNaN(n)) return null;
+  return n.toLocaleString('ja-JP')+'円';
+}
+function g(id) { const e=document.getElementById(id); return e?e.value.trim():''; }
+
+function liveUpdate() {
+  const name  = g('f-name');
+  const date  = g('f-date');
+  const open  = g('f-open');
+  const start = g('f-start');
+  const venue = g('f-venue');
+  const tdate = g('f-tdate');
+  const ttime = '00:00';
+  const url   = g('f-url');
+  const drink = g('f-drink') || '+1D';
+  const dayof = g('f-dayof');
+  const toku  = g('f-tokuten');
+  const bus1  = g('f-bus1');
+  const bus2  = g('f-bus2');
+
+  const B = (label) => `<span class="blank">[${label}]</span>`;
+
+  const ticketLines = tickets.map(t => {
+    const tn = t.name || '____';
+    const tp = fmtPrice(t.price) || '____円';
+    return `■${tn}：${tp}`;
+  }).join('\n');
+
+  let extra = `※各種${drink}`;
+  if (dayof) extra += `\n※当日券各種${dayof}`;
+
+  let busLine = '';
+  if (bus1 || bus2) busLine = `\n🛍LIVE物販\n${bus1||'??:??'} 〜 ${bus2||'??:??'}`;
+
+  const lines = [
+    `＼LIVE出演情報／`,
+    ``,
+    name || B('イベント名'),
+    ``,
+    `⏰️日程`,
+    fmtDate(date) || B('M/D (曜)'),
+    `開場 ${open||B('HH:MM')} 開演 ${start||B('HH:MM')}`,
+    ``,
+    `🎤会場`,
+    venue || B('会場名'),
+    ``,
+    `🎫チケット : 発売開始 ${tdate ? fmtTDate(tdate)+'00:00〜' : B('M/D（曜）00:00〜')}`,
+    url || B('チケットURL'),
+    ticketLines,
+    extra,
+    busLine,
+    ``,
+    `🎁入場特典🎁`,
+    toku || B('特典内容'),
+    ``,
+    `#ドットビーピーエム`,
+    `#dotBPM`,
+  ];
+
+  const el = document.getElementById('previewText');
+  el.innerHTML = lines.join('\n').replace(/\[([^\]]+)\]/g, `<span class="blank">[$1]</span>`);
+  el.dataset.plain = lines.join('\n').replace(/<[^>]+>/g,'');
+
+  updateChecklist(name, date, open, start, venue, tdate, url, toku);
+}
+
+// ===== CHECKLIST =====
+function updateChecklist(name, date, open, start, venue, tdate, url, toku) {
+  const items = [];
+
+  const chk = (ok, passText, failText) => ({
+    icon: ok ? '✅' : '❌',
+    text: ok ? passText : failText,
+    ok
+  });
+
+  items.push(chk(!!name, 'イベント名が入力されています', 'イベント名が未入力です'));
+
+  if (date) {
+    const d = new Date(date+'T00:00:00');
+    items.push({icon:'✅', text:`曜日は「${WEEKDAYS[d.getDay()]}曜日」（自動計算済み）`, ok:true});
+  } else {
+    items.push({icon:'❌', text:'開催日が未入力です', ok:false});
+  }
+
+  if (open && start) {
+    const ok = open < start;
+    items.push(chk(ok,
+      `時刻順序 OK（開場 ${open} → 開演 ${start}）`,
+      `❗開場(${open})が開演(${start})より後になっています！`));
+  } else {
+    items.push({icon:'⭕', text:'開場・開演時刻を入力してください', ok:false});
+  }
+
+  items.push(chk(!!venue, '会場名が入力されています', '会場名が未入力です'));
+
+  if (date && tdate) {
+    const ok = tdate <= date;
+    items.push(chk(ok, '発売日が開催日より前です（OK）',
+      '❗発売日が開催日より後になっています！'));
+  }
+
+  if (url) {
+    items.push(chk(url.startsWith('http'),
+      'チケットURLが設定されています',
+      'URLの形式が正しくありません（https://から始めてください）'));
+  } else {
+    items.push({icon:'⭕', text:'チケットURLが未入力です', ok:false});
+  }
+
+  items.push(chk(!!toku, '入場特典が入力されています', '入場特典が未入力です'));
+  items.push({icon:'✅', text:'ハッシュタグ (#ドットビーピーエム #dotBPM) は自動で含まれます', ok:true});
+  items.push({icon:'🔔', text:'bitfan の更新も忘れずに！', ok:null});
+
+  document.getElementById('checkList').innerHTML = items.map(it => {
+    const col = it.ok === null ? '#c97b00' : it.ok ? 'var(--ok)' : 'var(--accent)';
+    return `<div class="check-item"><span class="ic">${it.icon}</span><span style="color:${col};font-weight:${it.ok===false?'700':'400'}">${it.text}</span></div>`;
+  }).join('');
+}
+
+// ===== VALIDATE =====
+function validateDate() {
+  const v = g('f-date'), h = document.getElementById('h-date');
+  if (!v) { h.className='hint'; return; }
+  const d = new Date(v+'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  if (d < today) {
+    h.className='hint err show'; h.textContent='⚠ 過去の日付です。確認してください。';
+  } else {
+    h.className='hint ok show'; h.textContent=`✓ ${d.getMonth()+1}月${d.getDate()}日（${WEEKDAYS[d.getDay()]}曜日）`;
+  }
+}
+function validateTime() {
+  const o=g('f-open'), s=g('f-start'), h=document.getElementById('h-time');
+  if (!o||!s){h.className='hint';return;}
+  if (o>=s){h.className='hint err show';h.textContent='❌ 開場が開演より後になっています！';}
+  else {h.className='hint ok show';h.textContent=`✓ 開場 ${o} → 開演 ${s}`;}
+}
+function validateTDate() {
+  const t=g('f-tdate'), e=g('f-date'), h=document.getElementById('h-tdate');
+  if (!t){h.className='hint';return;}
+  if (e&&t>e){h.className='hint err show';h.textContent='❌ 発売日が開催日より後です！';}
+  else {h.className='hint ok show';h.textContent='✓ 発売日が開催日より前です';}
+}
+function validateUrl() {
+  const u=g('f-url'), h=document.getElementById('h-url');
+  if (!u){h.className='hint';return;}
+  if (!u.startsWith('http')){h.className='hint err show';h.textContent='❌ https://から始めてください';}
+  else {h.className='hint ok show';h.textContent='✓ URLの形式が正しいです';}
+}
+
+// ===== COPY =====
+function copyText() {
+  const text = document.getElementById('previewText').dataset.plain || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const b = document.getElementById('btnCopy');
+    b.textContent = '✅ コピーしました！';
+    b.classList.add('copied');
+    setTimeout(()=>{b.textContent='コピー';b.classList.remove('copied');}, 2500);
+  });
+}
+
+// ===== RESET =====
+function resetAll() {
+  if (!confirm('最初からやり直しますか？')) return;
+  document.getElementById('rawText').value = '';
+  document.getElementById('editSection').classList.remove('show');
+  document.getElementById('previewCard').classList.remove('show');
+  document.getElementById('checkCard').classList.remove('show');
+  document.getElementById('btnCopy').classList.remove('show');
+  document.getElementById('btnReset').classList.remove('show');
+  imageBase64 = null;
+  tickets = [{name:'',price:''}];
+  ['f-name','f-date','f-open','f-start','f-venue','f-tdate','f-url','f-drink','f-dayof','f-tokuten','f-bus1','f-bus2'].forEach(id=>{
+    const e=document.getElementById(id); if(e){e.value='';e.classList.remove('ai-filled');}
+  });
+  document.getElementById('f-drink').value='+1D';
+  renderTickets(false);
+  setStatus('','');
+  document.getElementById('num1').className='step-num active';
+  document.getElementById('num1').textContent='1';
+  document.getElementById('num2').classList.remove('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// init
+renderTickets(false);
+</script>
+</body>
+</html>
